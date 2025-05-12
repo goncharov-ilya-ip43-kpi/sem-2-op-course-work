@@ -132,5 +132,17 @@ namespace SLAE.Services {
             }
             return matrix;
         }
+
+        public override string ToString() {
+            string result = "";
+            for (int i = 0; i < Rows; i++) {
+                for (int j = 0; j < Columns; j++) {
+                    result += Array[i, j];
+                    if (j != Columns - 1) result += " ";
+                }
+                if (i != Rows - 1) result += "\n";
+            }
+            return result;
+        }
     }
 }

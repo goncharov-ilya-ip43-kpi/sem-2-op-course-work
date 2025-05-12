@@ -7,17 +7,17 @@ namespace SLAE.Services {
         public List<Matrix> IterationsList {get; private set;}
         public int IterationsQuantity {get; private set;}
         public int Comparisons {get; private set;}
+        public Stopwatch Time {get; private set;}
         public int MaxIterations {get; private set;}
-        Stopwatch Time {get; init;}
         
         public AlgorithmData(int resultSize, int maxIterationsInList = 50000) {
             result = new Matrix(resultSize, 1);
             IterationsList = new List<Matrix>();
             IterationsQuantity = 0;
             Comparisons = 0;
-            MaxIterations = maxIterationsInList;
             Time = new Stopwatch();
             Time.Start();
+            MaxIterations = maxIterationsInList;
         }
 
         public void IncrementComparisons() => Comparisons++;
@@ -56,6 +56,7 @@ namespace SLAE.Services {
                 data.result[i, 0] = constantsMatrix[i, 0]/coefficientsMatrix[i, i];
             }
             data.IncrementComparisons();
+            data.AddIteration(data.result.Clone().Transpose());
 
             int iteration = 0;
             double maxDelta;
@@ -82,7 +83,7 @@ namespace SLAE.Services {
                 }
                 data.IncrementComparisons();
 
-                data.AddIteration(data.result.Clone());
+                data.AddIteration(data.result.Clone().Transpose());
             } while (maxDelta >= epsilon && ++iteration <= maxIterationsMethod);
             data.IncrementComparisons();
 
