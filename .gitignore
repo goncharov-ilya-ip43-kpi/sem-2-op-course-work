@@ -1,0 +1,6 @@
+.vs/
+bin/
+obj/
+
+SLAE.sln
+SLAE.csproj.user
