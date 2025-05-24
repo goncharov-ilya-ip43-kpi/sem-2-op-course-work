@@ -1,109 +1,210 @@
 using System.Diagnostics;
+using System.Globalization;
 using SLAE.Utils;
 
 namespace SLAE.Services {
-    public class AlgorithmData {
-        public Matrix result;
-        public List<Matrix> IterationsList {get; private set;}
-        public int IterationsQuantity {get; private set;}
-        public int Comparisons {get; private set;}
-        public Stopwatch Time {get; private set;}
-        public int MaxIterations {get; private set;}
-        
-        public AlgorithmData(int resultSize, int maxIterationsInList = 50000) {
-            result = new Matrix(resultSize, 1);
-            IterationsList = new List<Matrix>();
-            IterationsQuantity = 0;
-            Comparisons = 0;
-            Time = new Stopwatch();
-            Time.Start();
-            MaxIterations = maxIterationsInList;
+    public enum SolveMethods {
+        JacobiMethod,
+        GaussSeidelMethod,
+        SteepestDescentMethod
+    }
+
+    public struct SlaeData {
+        public readonly struct InputData {
+            public SolveMethods Method { get; init; }
+            public int Size { get; init; }
+            public Matrix Coefs { get; init; }
+            public Matrix Consts { get; init; }
+            public int Accuracy { get; init; }
+            public double Epsilon { get; init; }
+            public int MaxIterMeth { get; init; }
+            public int MaxIterRem { get; init; }
+            public InputData(SolveMethods method, Matrix coefs, Matrix consts, int accuracy, int maxIterMeth, int maxIterRem) {
+                double CountEpsilon(int accuracy) {
+                    string result = "0." + new string('0', accuracy - 1) + "1";
+                    return double.Parse(result, CultureInfo.InvariantCulture);
+                }
+                Method = method;
+                Size = coefs.Rows;
+                Coefs = coefs;
+                Consts = consts;
+                Accuracy = accuracy;
+                MaxIterMeth = maxIterMeth;
+                MaxIterRem = maxIterRem;
+                Epsilon = CountEpsilon(accuracy);
+            }
         }
 
-        public void IncrementComparisons() => Comparisons++;
+        public class OutputData {
+            public Matrix Roots;
+            public int Comparisons { get; private set; }
+            public int Iterations { get; private set; }
+            public List<Matrix> IterationsList { get; private set; }
+            private Stopwatch _time;
+            public TimeSpan Time { get { return _time.Elapsed; } }
 
-        public void AddIteration(Matrix iteration) {
-            if (IterationsQuantity < MaxIterations) IterationsList.Add(iteration);
-            IterationsQuantity++;
+            public OutputData(int size) {
+                Roots = new Matrix(size, 1);
+                IterationsList = new List<Matrix>();
+                Iterations = 0;
+                Comparisons = 0;
+                _time = new Stopwatch();
+            }
+            
+            public void IncrementComparisons() => Comparisons++;
+            public void StartTime() => _time.Start();
+            public void StopTime() => _time.Stop();
+            public void IncrementIterations(int maxIterRem) {
+                if (Iterations < maxIterRem) IterationsList.Add(Roots.Clone());
+                Iterations++;
+            }
+            public void Reset() {
+                Roots = new Matrix(Roots.Rows, 1);
+                IterationsList = new List<Matrix>();
+                Iterations = 0;
+                Comparisons = 0;
+                _time = new Stopwatch();
+            }
         }
 
-        public void StopTime() => Time.Stop();
+        public InputData Input { get; }
+        public OutputData Output { get; private set; }
+
+        public SlaeData(InputData inputData) {
+            Input = inputData;
+            Output = new OutputData(Input.Size);
+        }
+
+        public void IncrementIterations() => Output.IncrementIterations(Input.MaxIterRem);
     }
 
     public class SlaeIteratingSolver {
-        private Matrix coefficientsMatrix;
-        private Matrix constantsMatrix;
+        private SlaeData _data;
+        private SlaeData.InputData _input;
+        private SlaeData.OutputData _output;
 
-        public SlaeIteratingSolver(Matrix coefficients, Matrix constants) {
-            if (coefficients.Rows != coefficients.Columns) throw new ArgumentException("The matrix must be square");
-            coefficientsMatrix = coefficients;
-            constantsMatrix = constants;
+        public SlaeData Data { get { return _data; } }
+
+        public SlaeIteratingSolver(SlaeData.InputData inputData) {
+            _data = new SlaeData(inputData);
+            _input = inputData;
+            _output = _data.Output;
         }
 
         public bool JacobiAndGaussSeidelCondition() {
-            for (int i = 0; i < coefficientsMatrix.Rows; i++) {
-                if (MathUtils.AreDoublesEqual(coefficientsMatrix[i, i], 0.0)) return false;
-                if (coefficientsMatrix.AbsSumInRow(i) > 2.0*Math.Abs(coefficientsMatrix[i, i])) return false;
+            for (int i = 0; i < _input.Size; i++) {
+                if (_input.Coefs.SumAbsExcept(i, i) >= Math.Abs(_input.Coefs[i, i])) return false;
             }
             return true;
         }
 
-        private AlgorithmData GeneralJacobiAndGaussMethod(double epsilon, int maxIterationList, int maxIterationsMethod, bool isJacobi) {
-            if (!JacobiAndGaussSeidelCondition()) throw new ArgumentException("It is impossiable to solve the matrix!");
-            AlgorithmData data = new AlgorithmData(coefficientsMatrix.Rows, maxIterationList);
-            for (int i = 0; i < data.result.Rows; i++) {
-                data.IncrementComparisons();
-                data.result[i, 0] = constantsMatrix[i, 0]/coefficientsMatrix[i, i];
+        public bool SteepestDescentCondition() {
+            if (_input.Coefs != _input.Coefs.GetTransposed()) return false;
+            for (int i = 1; i <= _input.Size; i++) {
+                Matrix subMatrix = _input.Coefs.GetSubMatrix(0, 0, i, i);
+                double det = subMatrix.Determinant();
+                if (det <= 0) return false;
             }
-            data.IncrementComparisons();
-            data.AddIteration(data.result.Clone().Transpose());
+            return true;
+        }
+
+        public void Solve() {
+            switch (_input.Method) {
+                case SolveMethods.JacobiMethod:
+                    _output.Reset();
+                    GeneralJacobiAndGaussMethod(true);
+                    break;
+                case SolveMethods.GaussSeidelMethod:
+                    _output.Reset();
+                    GeneralJacobiAndGaussMethod(false);
+                    break;
+                case SolveMethods.SteepestDescentMethod:
+                    _output.Reset();
+                    SteepestDescentMethod();
+                    break;
+                default:
+                    throw new NotSupportedException("Unknown method");
+            }
+        }
+
+        private void GeneralJacobiAndGaussMethod(bool isJacobi) {
+            if (!JacobiAndGaussSeidelCondition()) throw new ArgumentException("Matrix cannot be solved: diagonal dominance condition is not met");
+            
+            _output.StartTime();
+            for (int i = 0; i < _input.Size; i++) {
+                _output.IncrementComparisons();
+                _output.Roots[i, 0] = _input.Consts[i, 0]/_input.Coefs[i, i];
+            }
+
+            _output.IncrementComparisons();
+            _data.IncrementIterations();
 
             int iteration = 0;
             double maxDelta;
             do {
-                data.IncrementComparisons();
+                _output.IncrementComparisons();
                 maxDelta = 0.0;
-                Matrix prevResult = data.result.Clone();
-                for (int i = 0; i < data.result.Rows; i++) {
-                    data.IncrementComparisons();
+                Matrix prevX = _output.Roots.Clone();
+                for (int i = 0; i < _input.Size; i++) {
+                    _output.IncrementComparisons();
                     double sumRow = 0.0;
-                    for (int j = 0; j < data.result.Rows; j++) {
-                        data.IncrementComparisons();
+                    for (int j = 0; j < _input.Size; j++) {
+                        _output.IncrementComparisons();
                         if (i != j) {
-                            if (isJacobi) sumRow += coefficientsMatrix[i, j]*prevResult[j, 0];
-                            else sumRow += coefficientsMatrix[i, j]*data.result[j, 0];
+                            if (isJacobi) sumRow += _input.Coefs[i, j]*prevX[j, 0];
+                            else sumRow += _input.Coefs[i, j]*_output.Roots[j, 0];
                         }
-                        data.IncrementComparisons();
+                        _output.IncrementComparisons();
                     }
-                    data.IncrementComparisons();
 
-                    data.result[i, 0] = (constantsMatrix[i, 0]-sumRow)/coefficientsMatrix[i,i];
-                    double delta = Math.Abs(data.result[i, 0]-prevResult[i, 0]);
+                    _output.IncrementComparisons();
+                    _output.Roots[i, 0] = (_input.Consts[i, 0]-sumRow)/_input.Coefs[i,i];
+                    double delta = Math.Abs(_output.Roots[i, 0]-prevX[i, 0]);
                     if (delta > maxDelta) maxDelta = delta;
                 }
-                data.IncrementComparisons();
 
-                data.AddIteration(data.result.Clone().Transpose());
-            } while (maxDelta >= epsilon && ++iteration <= maxIterationsMethod);
-            data.IncrementComparisons();
+                _output.IncrementComparisons();
+                _data.IncrementIterations();
+            } while (maxDelta >= _input.Epsilon && ++iteration <= _input.MaxIterMeth);
 
-            data.StopTime();
-            return data;
+            _output.IncrementComparisons();
+            _output.StopTime();
         }
 
-        public AlgorithmData JacobiIterationMethod(double epsilon, int maxIterationList = 50000, int maxIterationsMethod = 1000000) {
-            return GeneralJacobiAndGaussMethod(epsilon, maxIterationList, maxIterationsMethod, true);
-        }
+        private void SteepestDescentMethod() {
+            if (!SteepestDescentCondition()) throw new ArgumentException("Matrix cannot be solved: it should be symmetric and positive definite");
+            _output.StartTime();
 
-        public AlgorithmData GaussSeidelMethod(double epsilon, int maxIterationList = 50000, int maxIterationsMethod = 1000000) {
-            return GeneralJacobiAndGaussMethod(epsilon, maxIterationList, maxIterationsMethod, false);
-        }
+            Matrix r = _input.Consts - _input.Coefs * _output.Roots;
+            int iteration = 0;
+            double maxDelta;
+            do {
+                _output.IncrementComparisons();
+                Matrix Ar = _input.Coefs * r;
+                double alphaNumerator = (r.GetTransposed() * r)[0, 0];
+                double alphaDenominator = (r.GetTransposed() * Ar)[0, 0];
+                if (MathUtils.AreDoublesEqual(alphaDenominator, 0)) {
+                    _output.StopTime();
+                    throw new DivideByZeroException("Division by zero while computing alpha.");
+                }
 
-        public AlgorithmData SteepestDescentMethod(double epsilon, int maxIterationList = 50000, int maxIterationsMethod = 1000000) {
-            AlgorithmData data = new AlgorithmData(coefficientsMatrix.Rows, maxIterationList);
-            
-            data.StopTime();
-            return data;
+                double alpha = alphaNumerator / alphaDenominator;
+                Matrix prevX = _output.Roots.Clone();
+                maxDelta = 0.0;
+                for (int i = 0; i < _input.Size; i++) {
+                    _output.IncrementComparisons();
+                    _output.Roots[i, 0] = _output.Roots[i, 0] + alpha * r[i, 0];
+                    double delta = Math.Abs(_output.Roots[i, 0] - prevX[i, 0]);
+                    if (delta > maxDelta) maxDelta = delta;
+                }
+
+                _output.IncrementComparisons();
+                _data.IncrementIterations();
+                r = _input.Consts - _input.Coefs * _output.Roots;
+            } while (maxDelta >= _input.Epsilon && ++iteration <= _input.MaxIterMeth);
+
+            _output.IncrementComparisons();
+            _output.StopTime();
         }
     }
 }

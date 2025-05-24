@@ -1,35 +1,32 @@
+using SLAE.Utils;
+
 namespace SLAE.Services {
     public class FileService {
-        private Matrix coef;
-        private Matrix consts;
-        private AlgorithmData data;
-        public FileService(Matrix coef, Matrix consts, AlgorithmData data) {
-            this.coef = coef;
-            this.consts = consts;
-            this.data = data;
+        private SlaeData _data;
+        public FileService(SlaeData data) {
+            _data = data;
         }
 
-        private string GetString() {
+        private string BuildReportString() {
             string answer = "";
             answer += "Matrix of coefficients (A):\n";
-            answer += coef.ToString() + "\n";
+            answer += _data.Input.Coefs.ToString(_data.Input.Accuracy) + "\n";
             answer += "---------------------------------------------------------\n";
             answer += "Matrix of constants (B):\n";
-            answer += consts.ToString() + "\n";
+            answer += _data.Input.Consts.ToString(_data.Input.Accuracy) + "\n";
             answer += "---------------------------------------------------------\n";
             answer += "Resulting Matrix (X):\n";
-            answer += data.result.ToString() + "\n";
+            answer += _data.Output.Roots.ToString(_data.Input.Accuracy) + "\n";
             answer += "---------------------------------------------------------\n";
-            answer += $"Total time of algorithm is {data.Time.ElapsedMilliseconds} ms\n";
-            answer += $"Total quantity of comparisons is {data.Comparisons}\n";
-            answer += $"Total quantity of iterations is {data.IterationsQuantity}\n";
-            answer += $"All iterations list (to {data.MaxIterations}):\n";
-            for (int i = 0; i < data.IterationsList.Count; i++) answer += $"{i+1}: {data.IterationsList[i]}\n";
+            answer += $"Chosen method is {StringUtils.GetMethodNameByValue(_data.Input.Method)}\n";
+            answer += $"Total time of algorithm is {_data.Output.Time.TotalMilliseconds.ToString("G")} ms\n";
+            answer += $"Total quantity of iterations is {_data.Output.Iterations}\n";
+            answer += $"Total quantity of comparisons is {_data.Output.Comparisons}";
             return answer;
         }
 
-        public void Save(string path) {
-            using (StreamWriter writer = new StreamWriter(path)) writer.Write(GetString());
+        public void Save(string filePath) {
+            using (StreamWriter writer = new StreamWriter(filePath)) writer.Write(BuildReportString());
         }
     }
 }

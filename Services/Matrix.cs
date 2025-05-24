@@ -2,49 +2,46 @@ using SLAE.Utils;
 
 namespace SLAE.Services {
     public class Matrix {
-        private static readonly Dictionary<string, string> messErrors = new Dictionary<string, string> {
-            {"ArgumentNullException", "Matrix can not has type null"},
-            {"ArgumentOutOfRangeException_Rows", "Rows cannot be negative or be 0"},
-            {"ArgumentOutOfRangeException_Columns", "Columns cannot be negative or be 0"},
-            {"ArgumentException_Row", "Row must be in range of its matrix"},
-            {"ArgumentException_Column", "Column must be in range of its matrix"},
-            {"InvalidOperationException_Add_Sub", "Rows of both matrix and collumns of both matrix must be equal"},
-            {"InvalidOperationException_Mult", "Collumns of first matrix should be equal to rows of secound matrix"},
-        };
-
         public int Rows {get; init;}
         public int Columns {get; init;}
-        public double[,] Array {get; private set;}
+        public double[,] MatrixArray {get; private set;}
 
         public Matrix(int rows, int columns) {
-            if (rows <= 0) throw new ArgumentOutOfRangeException(nameof(rows), messErrors["ArgumentOutOfRangeException_Rows"]);
-            if (columns <= 0) throw new ArgumentOutOfRangeException(nameof(columns), messErrors["ArgumentOutOfRangeException_Columns"]);
+            if (rows <= 0) throw new ArgumentOutOfRangeException(nameof(rows), StringUtils.MatrixErrorMessages["ArgumentOutOfRangeException_Rows"]);
+            if (columns <= 0) throw new ArgumentOutOfRangeException(nameof(columns), StringUtils.MatrixErrorMessages["ArgumentOutOfRangeException_Columns"]);
             Rows = rows;
             Columns = columns;
-            Array = new double[rows, columns];
-        }
-
-        public Matrix(double[,] array) {
-            if (array is null) throw new ArgumentNullException(nameof(array), messErrors["ArgumentNullException"]);
-            Rows = array.GetLength(0);
-            Columns = array.GetLength(1);
-            Array = array;
+            MatrixArray = new double[rows, columns];
         }
 
         public double this[int row, int column] {
             get {
-                if (row < 0 || row >= Rows) throw new ArgumentException(messErrors["ArgumentException_Row"], nameof(row));
-                if (column < 0 || column >= Columns) throw new ArgumentException(messErrors["ArgumentException_Column"], nameof(row));
-                return Array[row, column];
+                if (row < 0 || row >= Rows) throw new ArgumentException(StringUtils.MatrixErrorMessages["ArgumentException_Row"], nameof(row));
+                if (column < 0 || column >= Columns) throw new ArgumentException(StringUtils.MatrixErrorMessages["ArgumentException_Column"], nameof(column));
+                return MatrixArray[row, column];
             }
             set {
-                if (row < 0 || row >= Rows) throw new ArgumentException(messErrors["ArgumentException_Row"], nameof(row));
-                if (column < 0 || column >= Columns) throw new ArgumentException(messErrors["ArgumentException_Column"], nameof(row));
-                Array[row, column] = value;
+                if (row < 0 || row >= Rows) throw new ArgumentException(StringUtils.MatrixErrorMessages["ArgumentException_Row"], nameof(row));
+                if (column < 0 || column >= Columns) throw new ArgumentException(StringUtils.MatrixErrorMessages["ArgumentException_Column"], nameof(column));
+                MatrixArray[row, column] = value;
             }
         }
 
-        public Matrix Clone() => new Matrix(Array);
+        public Matrix Clone() {
+            Matrix copy = new Matrix(Rows, Columns);
+            for (int i = 0; i < Rows; i++)
+                for (int j = 0; j < Columns; j++)
+                    copy[i, j] = MatrixArray[i, j];
+            return copy;
+        }
+
+        public double SumAbsExcept(int row, int id) {
+            if (row < 0 || row >= Rows) throw new IndexOutOfRangeException("Index is out of range!");
+            double result = 0.0;
+            for (int i = 0; i < Columns; i++) if (i!= id) result += Math.Abs(MatrixArray[row, i]);
+            return result;
+        }
+
         public static bool operator ==(Matrix left, Matrix right) {
             if (left is null || right is null) return false;
             return left.Equals(right);
@@ -67,23 +64,16 @@ namespace SLAE.Services {
             int hash = HashCode.Combine(Rows, Columns);
             for (int i = 0; i < Rows; i++) {
                 for (int j = 0; j < Columns; j++) {
-                    hash = HashCode.Combine(hash, Array[i, j]);
+                    hash = HashCode.Combine(hash, MatrixArray[i, j]);
                 }
             }
             return hash;
         }
 
-        public double AbsSumInRow(int row) {
-            if (row >= Rows || Rows < 0) throw new IndexOutOfRangeException("Index is out of range!");
-            double result = 0.0;
-            for (int j = 0; j < Columns; j++) result += Math.Abs(Array[row, j]);
-            return result;
-        }
-
         public static Matrix operator +(Matrix matrix1, Matrix matrix2) {
-            if (matrix1 is null) throw new ArgumentNullException(nameof(matrix1), messErrors["ArgumentNullException"]);
-            if (matrix2 is null) throw new ArgumentNullException(nameof(matrix2), messErrors["ArgumentNullException"]);
-            if (matrix1.Rows != matrix2.Rows || matrix1.Columns != matrix2.Columns) throw new InvalidOperationException(messErrors["InvalidOperationException_Add"]);
+            if (matrix1 is null) throw new ArgumentNullException(nameof(matrix1), StringUtils.MatrixErrorMessages["ArgumentNullException"]);
+            if (matrix2 is null) throw new ArgumentNullException(nameof(matrix2), StringUtils.MatrixErrorMessages["ArgumentNullException"]);
+            if (matrix1.Rows != matrix2.Rows || matrix1.Columns != matrix2.Columns) throw new InvalidOperationException(StringUtils.MatrixErrorMessages["InvalidOperationException_Add"]);
             Matrix result = new Matrix(matrix1.Rows, matrix1.Columns);
             for (int i = 0; i < matrix1.Rows; i++) {
                 for (int j = 0; j < matrix1.Columns; j++) {
@@ -94,9 +84,9 @@ namespace SLAE.Services {
         }
 
         public static Matrix operator -(Matrix matrix1, Matrix matrix2) {
-            if (matrix1 is null) throw new ArgumentNullException(nameof(matrix1), messErrors["ArgumentNullException"]);
-            if (matrix2 is null) throw new ArgumentNullException(nameof(matrix2), messErrors["ArgumentNullException"]);
-            if (matrix1.Rows != matrix2.Rows || matrix1.Columns != matrix2.Columns) throw new InvalidOperationException(messErrors["InvalidOperationException_Sub"]);
+            if (matrix1 is null) throw new ArgumentNullException(nameof(matrix1), StringUtils.MatrixErrorMessages["ArgumentNullException"]);
+            if (matrix2 is null) throw new ArgumentNullException(nameof(matrix2), StringUtils.MatrixErrorMessages["ArgumentNullException"]);
+            if (matrix1.Rows != matrix2.Rows || matrix1.Columns != matrix2.Columns) throw new InvalidOperationException(StringUtils.MatrixErrorMessages["InvalidOperationException_Sub"]);
             Matrix result = new Matrix(matrix1.Rows, matrix1.Columns);
             for (int i = 0; i < matrix1.Rows; i++) {
                 for (int j = 0; j < matrix1.Columns; j++) {
@@ -107,9 +97,9 @@ namespace SLAE.Services {
         }
 
         public static Matrix operator *(Matrix matrix1, Matrix matrix2) {
-            if (matrix1 is null) throw new ArgumentNullException(nameof(matrix1), messErrors["ArgumentNullException"]);
-            if (matrix2 is null) throw new ArgumentNullException(nameof(matrix2), messErrors["ArgumentNullException"]);
-            if (matrix1.Columns != matrix2.Rows) throw new InvalidOperationException(messErrors["InvalidOperationException_Mult"]);
+            if (matrix1 is null) throw new ArgumentNullException(nameof(matrix1), StringUtils.MatrixErrorMessages["ArgumentNullException"]);
+            if (matrix2 is null) throw new ArgumentNullException(nameof(matrix2), StringUtils.MatrixErrorMessages["ArgumentNullException"]);
+            if (matrix1.Columns != matrix2.Rows) throw new InvalidOperationException(StringUtils.MatrixErrorMessages["InvalidOperationException_Mult"]);
             Matrix result = new Matrix(matrix1.Rows, matrix2.Columns);
             for (int i = 0; i < result.Rows; i++) {
                 for (int j = 0; j < result.Columns; j++) {
@@ -123,24 +113,132 @@ namespace SLAE.Services {
             return result;
         }
 
-        public Matrix Transpose() {
+        public Matrix GetTransposed() {
             Matrix matrix = new Matrix(Columns, Rows);
             for (int i = 0; i < Columns; i++) {
                 for (int j = 0; j < Rows; j++) {
-                    matrix[i, j] = Array[j, i];
+                    matrix[i, j] = MatrixArray[j, i];
                 }
             }
             return matrix;
         }
 
-        public override string ToString() {
+        public Matrix GetSubMatrix(int rowStart, int colStart, int numRows, int numCols) {
+            if (rowStart < 0 || rowStart + numRows > Rows || colStart < 0 || colStart + numCols > Columns) {
+                throw new ArgumentOutOfRangeException(StringUtils.MatrixErrorMessages["ArgumentOutOfRangeException"]);
+            }
+
+            Matrix result = new Matrix(numRows, numCols);
+            for (int i = 0; i < numRows; i++) {
+                for (int j = 0; j < numCols; j++) {
+                    result[i, j] = this[rowStart + i, colStart + j];
+                }
+            }
+            return result;
+        }
+
+        private Matrix GetMinorMatrix(int rowToRemove, int colToRemove) {
+            Matrix result = new Matrix(Rows - 1, Columns - 1);
+            int r = 0;
+            for (int i = 0; i < Rows; i++) {
+                if (i == rowToRemove) continue;
+                int c = 0;
+                for (int j = 0; j < Columns; j++) {
+                    if (j == colToRemove) continue;
+                    result[r, c] = this[i, j];
+                    c++;
+                }
+                r++;
+            }
+            return result;
+        }
+
+        public double Determinant() {
+            if (Rows != Columns)
+                throw new InvalidOperationException(StringUtils.MatrixErrorMessages["InvalidOperationException"]);
+
+            if (Rows == 1) return MatrixArray[0, 0];
+
+            if (Rows == 2) return MatrixArray[0, 0] * MatrixArray[1, 1] - MatrixArray[0, 1] * MatrixArray[1, 0];
+
+            double det = 0.0;
+            for (int j = 0; j < Columns; j++) {
+                Matrix minorMatrix = GetMinorMatrix(0, j);
+                double cofactor = ((j % 2 == 0) ? 1 : -1) * MatrixArray[0, j] * minorMatrix.Determinant();
+                det += cofactor;
+            }
+            return det;
+        }
+
+        public string ToString(int accuracy) {
             string result = "";
             for (int i = 0; i < Rows; i++) {
                 for (int j = 0; j < Columns; j++) {
-                    result += Array[i, j];
+                    result += StringUtils.CutDigits(MatrixArray[i, j], accuracy);
                     if (j != Columns - 1) result += " ";
                 }
                 if (i != Rows - 1) result += "\n";
+            }
+            return result;
+        }
+    }
+
+    public class MatrixNullable {
+        public int Rows { get; init; }
+        public int Columns { get; init; }
+        public double?[,] MatrixArray { get; private set; }
+
+        public MatrixNullable(int rows, int columns) {
+            if (rows <= 0) throw new ArgumentOutOfRangeException(nameof(rows), StringUtils.MatrixErrorMessages["ArgumentOutOfRangeException_Rows"]);
+            if (columns <= 0) throw new ArgumentOutOfRangeException(nameof(columns), StringUtils.MatrixErrorMessages["ArgumentOutOfRangeException_Columns"]);
+            Rows = rows;
+            Columns = columns;
+            MatrixArray = new double?[rows, columns];
+        }
+
+        public double? this[int row, int column] {
+            get {
+                if (row < 0 || row >= Rows) throw new ArgumentException(StringUtils.MatrixErrorMessages["ArgumentException_Row"], nameof(row));
+                if (column < 0 || column >= Columns) throw new ArgumentException(StringUtils.MatrixErrorMessages["ArgumentException_Column"], nameof(row));
+                return MatrixArray[row, column];
+            }
+            set {
+                if (row < 0 || row >= Rows) throw new ArgumentException(StringUtils.MatrixErrorMessages["ArgumentException_Row"], nameof(row));
+                if (column < 0 || column >= Columns) throw new ArgumentException(StringUtils.MatrixErrorMessages["ArgumentException_Column"], nameof(row));
+                MatrixArray[row, column] = value;
+            }
+        }
+
+        public (int Row, int Column)? FindFirstNullPosition() {
+            for (int i = 0; i < Rows; i++) {
+                for (int j = 0; j < Columns; j++) {
+                    if (MatrixArray[i, j] == null) return (i, j);
+                }
+            }
+            return null;
+        }
+
+        public bool IsTopLeftSubmatrixNull(int? numRows, int? numCols) {
+            if (numRows == null) numRows = Rows;
+            if (numCols == null) numCols = Columns;
+            if (numRows < 0 || numRows > Rows || numCols < 0 || numCols > Columns) {
+                throw new ArgumentOutOfRangeException(StringUtils.MatrixErrorMessages["ArgumentOutOfRangeException"]);
+            }
+            for (int i = 0; i < numRows; i++) {
+                for (int j = 0; j < numCols; j++) {
+                    if (MatrixArray[i, j] != null) return false;
+                }
+            }
+            return true;
+        }
+
+        public Matrix? ToMatrix() {
+            Matrix result = new Matrix(Rows, Columns);
+            for (int i = 0; i < Rows; i++) {
+                for (int j = 0; j < Columns; j++) {
+                    if (MatrixArray[i, j] == null) return null;
+                    result[i, j] = MatrixArray[i, j].Value;
+                }
             }
             return result;
         }

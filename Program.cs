@@ -1,12 +1,11 @@
-namespace SLAE
-{
-    internal static class Program
-    {
+using SLAE.Forms;
+
+namespace SLAE {
+    internal static class Program {
         [STAThread]
-        static void Main()
-        {
+        static void Main() {
             ApplicationConfiguration.Initialize();
-            Application.Run(new Form1());
+            Application.Run(new MainForm());
         }
     }
 }
