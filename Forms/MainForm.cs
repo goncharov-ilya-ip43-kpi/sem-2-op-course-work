@@ -3,12 +3,12 @@ using SLAE.Utils;
 using System.Globalization;
 
 namespace SLAE.Forms {
-    public struct NullableMatrixes {
-        public int Size { get; }
+    public struct SlaeMatrixes {
+        public int Size { get; init; }
         public MatrixNullable Coefs;
         public MatrixNullable Consts;
 
-        public NullableMatrixes(int size) {
+        public SlaeMatrixes(int size) {
             Size = size;
             Coefs = new MatrixNullable(size, size);
             Consts = new MatrixNullable(size, 1);
@@ -16,14 +16,14 @@ namespace SLAE.Forms {
     }
 
     public partial class MainForm : Form {
-        private NullableMatrixes slaeNullableMatrixes;
+        private SlaeMatrixes _slaeMatrixes;
 
         public MainForm() => InitializeComponent();
 
         private void MainForm_Load(object sender, EventArgs e) {
             int startedSize = 2;
             CreateTable(startedSize);
-            slaeNullableMatrixes = new NullableMatrixes(startedSize);
+            _slaeMatrixes = new SlaeMatrixes(startedSize);
             foreach (string key in StringUtils.MethodNameToEnumMap.Keys) {
                 comboBoxMethod.Items.Add(key);
             }
@@ -92,10 +92,10 @@ namespace SLAE.Forms {
             }
 
             dataGridViewEqns.Rows[e.RowIndex].ErrorText = "";
-            if (slaeNullableMatrixes.Size != e.ColumnIndex)
-                slaeNullableMatrixes.Coefs[e.RowIndex, e.ColumnIndex] = cellValue != "" ? value : null;
+            if (_slaeMatrixes.Size != e.ColumnIndex)
+                _slaeMatrixes.Coefs[e.RowIndex, e.ColumnIndex] = cellValue != "" ? value : null;
             else
-                slaeNullableMatrixes.Consts[e.RowIndex, 0] = cellValue != "" ? value : null;
+                _slaeMatrixes.Consts[e.RowIndex, 0] = cellValue != "" ? value : null;
 
             void SetError(string message) {
                 dataGridViewEqns.Rows[e.RowIndex].ErrorText = message;
@@ -104,7 +104,7 @@ namespace SLAE.Forms {
         }
 
         private void buttonOk_Click(object sender, EventArgs e) {
-            if (!slaeNullableMatrixes.Coefs.IsTopLeftSubmatrixNull(null, null) || !slaeNullableMatrixes.Consts.IsTopLeftSubmatrixNull(null, null)) {
+            if (!_slaeMatrixes.Coefs.IsTopLeftSubmatrixNull(null, null) || !_slaeMatrixes.Consts.IsTopLeftSubmatrixNull(null, null)) {
                 DialogResult result1 = MessageBox.Show(
                     "Cells are not empty. Are you sure you want to create a new table?",
                     "Warning",
@@ -112,9 +112,9 @@ namespace SLAE.Forms {
                     MessageBoxIcon.Warning
                 );
                 if (result1 == DialogResult.Yes) {
-                    int min = (int)numericUpDownSize.Value < slaeNullableMatrixes.Size ? (int)numericUpDownSize.Value : slaeNullableMatrixes.Size;
+                    int min = (int)numericUpDownSize.Value < _slaeMatrixes.Size ? (int)numericUpDownSize.Value : _slaeMatrixes.Size;
                     DialogResult result2 = DialogResult.No;
-                    if (!slaeNullableMatrixes.Coefs.IsTopLeftSubmatrixNull(min, min) || !slaeNullableMatrixes.Consts.IsTopLeftSubmatrixNull(min, null)) {
+                    if (!_slaeMatrixes.Coefs.IsTopLeftSubmatrixNull(min, min) || !_slaeMatrixes.Consts.IsTopLeftSubmatrixNull(min, null)) {
                         result2 = MessageBox.Show(
                             "There are filled cells in the new size range. Would you like to transfer values?",
                             "Warning",
@@ -123,34 +123,34 @@ namespace SLAE.Forms {
                         );
                     }
 
-                    NullableMatrixes tempNullMatrixes = new NullableMatrixes((int)numericUpDownSize.Value);
+                    SlaeMatrixes tempNullMatrixes = new SlaeMatrixes((int)numericUpDownSize.Value);
                     CreateTable((int)numericUpDownSize.Value);
                     if (result2 == DialogResult.Yes) {
                         for (int i = 0; i < min; i++) {
                             for (int j = 0; j < min; j++) {
-                                dataGridViewEqns.Rows[i].Cells[j].Value = slaeNullableMatrixes.Coefs[i, j].ToString() ?? "";
-                                tempNullMatrixes.Coefs[i, j] = slaeNullableMatrixes.Coefs[i, j];
+                                dataGridViewEqns.Rows[i].Cells[j].Value = _slaeMatrixes.Coefs[i, j].ToString() ?? "";
+                                tempNullMatrixes.Coefs[i, j] = _slaeMatrixes.Coefs[i, j];
                             }
-                            dataGridViewEqns.Rows[i].Cells[(int)numericUpDownSize.Value].Value = slaeNullableMatrixes.Consts[i, 0].ToString() ?? "";
-                            tempNullMatrixes.Consts[i, 0] = slaeNullableMatrixes.Consts[i, 0];
+                            dataGridViewEqns.Rows[i].Cells[(int)numericUpDownSize.Value].Value = _slaeMatrixes.Consts[i, 0].ToString() ?? "";
+                            tempNullMatrixes.Consts[i, 0] = _slaeMatrixes.Consts[i, 0];
                         }
                     }
-                    slaeNullableMatrixes = tempNullMatrixes;
+                    _slaeMatrixes = tempNullMatrixes;
                 }
             } else {
-                slaeNullableMatrixes = new NullableMatrixes((int)numericUpDownSize.Value);
+                _slaeMatrixes = new SlaeMatrixes((int)numericUpDownSize.Value);
                 CreateTable((int)numericUpDownSize.Value);
             }
         }
 
         private void buttonCalc_Click(object sender, EventArgs e) {
-            var isEmptyCoefs = slaeNullableMatrixes.Coefs.FindFirstNullPosition();
-            var isEmptyConsts = slaeNullableMatrixes.Consts.FindFirstNullPosition();
+            var isEmptyCoefs = _slaeMatrixes.Coefs.FindFirstNullPosition();
+            var isEmptyConsts = _slaeMatrixes.Consts.FindFirstNullPosition();
             if (isEmptyCoefs == null && isEmptyConsts == null) {
                 SlaeData.InputData data = new SlaeData.InputData(
                     StringUtils.MethodNameToEnumMap[comboBoxMethod.Text],
-                    slaeNullableMatrixes.Coefs.ToMatrix(),
-                    slaeNullableMatrixes.Consts.ToMatrix(),
+                    _slaeMatrixes.Coefs.ToMatrix(),
+                    _slaeMatrixes.Consts.ToMatrix(),
                     (int)numericUpDownAccuracy.Value,
                     (int)numericUpDownIterMeth.Value,
                     (int)numericUpDownIterRem.Value
@@ -159,7 +159,7 @@ namespace SLAE.Forms {
                 form.Show();
             } else {
                 int i = isEmptyCoefs != null ? isEmptyCoefs.Value.Row : isEmptyConsts.Value.Row;
-                int j = isEmptyCoefs != null ? isEmptyCoefs.Value.Row : slaeNullableMatrixes.Size;
+                int j = isEmptyCoefs != null ? isEmptyCoefs.Value.Row : _slaeMatrixes.Size;
                 MessageBox.Show(
                     $"There is an empty cell:\nRow: {i+1}, Column: {j+1}",
                     "Error",

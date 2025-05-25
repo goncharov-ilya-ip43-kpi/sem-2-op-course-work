@@ -67,8 +67,8 @@ namespace SLAE.Services {
             }
         }
 
-        public InputData Input { get; }
-        public OutputData Output { get; private set; }
+        public InputData Input { get; init; }
+        public OutputData Output { get; init; }
 
         public SlaeData(InputData inputData) {
             Input = inputData;

@@ -6,16 +6,16 @@ using OxyPlot.Series;
 
 namespace SLAE.Forms {
     public partial class SolutionForm : Form {
-        private SlaeIteratingSolver slaeModel;
-        private SlaeData.InputData input;
-        private SlaeData.OutputData output;
+        private SlaeIteratingSolver _slaeModel;
+        private SlaeData.InputData _input;
+        private SlaeData.OutputData _output;
 
         public SolutionForm(SlaeData.InputData data) {
             InitializeComponent();
 
-            slaeModel = new SlaeIteratingSolver(data);
-            input = data;
-            output = slaeModel.Data.Output;
+            _slaeModel = new SlaeIteratingSolver(data);
+            _input = data;
+            _output = _slaeModel.Data.Output;
         }
 
         private void SolutionForm_Load(object sender, EventArgs e) {
@@ -31,21 +31,21 @@ namespace SLAE.Forms {
             bool Validate() {
                 string jacobiAndGaussSeidelErrorMessage = "Jacobi and Gauss–Seidel convergence condition is not satisfied: diagonal dominance matrix is required";
                 bool validated = true;
-                switch (input.Method) {
+                switch (_input.Method) {
                     case SolveMethods.JacobiMethod:
-                        if (!slaeModel.JacobiAndGaussSeidelCondition()) {
+                        if (!_slaeModel.JacobiAndGaussSeidelCondition()) {
                             ThrowError(jacobiAndGaussSeidelErrorMessage);
                             validated = false;
                         }
                         break;
                     case SolveMethods.GaussSeidelMethod:
-                        if (!slaeModel.JacobiAndGaussSeidelCondition()) {
+                        if (!_slaeModel.JacobiAndGaussSeidelCondition()) {
                             ThrowError(jacobiAndGaussSeidelErrorMessage);
                             validated = false;
                         }
                         break;
                     case SolveMethods.SteepestDescentMethod:
-                        if (!slaeModel.SteepestDescentCondition()) {
+                        if (!_slaeModel.SteepestDescentCondition()) {
                             ThrowError("Steepest Descent Method requires a symmetric and positive definite matrix");
                             validated = false;
                         }
@@ -59,48 +59,48 @@ namespace SLAE.Forms {
             }
 
             void SetLabels() {
-                labelMethodNameValue.Text = StringUtils.GetMethodNameByValue(input.Method) ?? "None";
-                labelAccuracyValue.Text = input.Accuracy.ToString();
-                labelMaxIterRemValue.Text = input.MaxIterRem.ToString();
-                labelMaxIterMethValue.Text = input.MaxIterMeth.ToString();
-                labelTimeValue.Text = output.Time.TotalMilliseconds.ToString("G15") + " ms";
-                labelIterValue.Text = output.Iterations.ToString();
-                labelCompValue.Text = output.Comparisons.ToString();
+                labelMethodNameValue.Text = StringUtils.GetMethodNameByValue(_input.Method) ?? "None";
+                labelAccuracyValue.Text = _input.Accuracy.ToString();
+                labelMaxIterRemValue.Text = _input.MaxIterRem.ToString();
+                labelMaxIterMethValue.Text = _input.MaxIterMeth.ToString();
+                labelTimeValue.Text = _output.Time.TotalMilliseconds.ToString("G15") + " ms";
+                labelIterValue.Text = _output.Iterations.ToString();
+                labelCompValue.Text = _output.Comparisons.ToString();
             }
 
             void SetDataGridViewSystem() {
-                for (int i = 0; i < input.Size; i++) {
+                for (int i = 0; i < _input.Size; i++) {
                     dataGridViewSystem.Columns.Add($"colX{i + 1}", $"X{StringUtils.ToSubscript(i + 1)}");
                     dataGridViewSystem.Columns[i].SortMode = DataGridViewColumnSortMode.NotSortable;
                 }
                 dataGridViewSystem.Columns.Add("colB", "B");
-                dataGridViewSystem.Columns[input.Size].SortMode = DataGridViewColumnSortMode.NotSortable;
+                dataGridViewSystem.Columns[_input.Size].SortMode = DataGridViewColumnSortMode.NotSortable;
 
-                for (int i = 0; i < input.Size; i++) {
+                for (int i = 0; i < _input.Size; i++) {
                     dataGridViewSystem.Rows.Add();
                     dataGridViewSystem.Rows[i].HeaderCell.Value = (i + 1).ToString();
 
-                    for (int j = 0; j < input.Size; j++) dataGridViewSystem.Rows[i].Cells[j].Value = input.Coefs[i, j];
-                    dataGridViewSystem.Rows[i].Cells[input.Size].Value = input.Consts[i, 0];
+                    for (int j = 0; j < _input.Size; j++) dataGridViewSystem.Rows[i].Cells[j].Value = _input.Coefs[i, j];
+                    dataGridViewSystem.Rows[i].Cells[_input.Size].Value = _input.Consts[i, 0];
                 }
             }
 
             void SetDataGridViewSolving() {
                 dataGridViewSolving.Columns.Add("colValue", "Value");
                 dataGridViewSolving.Columns[0].SortMode = DataGridViewColumnSortMode.NotSortable;
-                for (int i = 0; i < input.Size; i++) {
+                for (int i = 0; i < _input.Size; i++) {
                     dataGridViewSolving.Rows.Add();
                     dataGridViewSolving.Rows[i].HeaderCell.Value = $"X{StringUtils.ToSubscript(i + 1)}";                    
-                    dataGridViewSolving.Rows[i].Cells[0].Value = StringUtils.CutDigits(output.Roots[i, 0], input.Accuracy);
+                    dataGridViewSolving.Rows[i].Cells[0].Value = StringUtils.CutDigits(_output.Roots[i, 0], _input.Accuracy);
                 }
             }
 
             void SetDataGridViewIter() {
-                int iterListSize = output.IterationsList.Count;
+                int iterListSize = _output.IterationsList.Count;
                 if (iterListSize > 0) {
                     dataGridViewIter.Columns.Add("colValue", "Value");
                     dataGridViewIter.Columns[0].SortMode = DataGridViewColumnSortMode.NotSortable;
-                    for (int i = 0; i < input.Size; i++) {
+                    for (int i = 0; i < _input.Size; i++) {
                         dataGridViewIter.Rows.Add();
                         dataGridViewIter.Rows[i].HeaderCell.Value = $"X{StringUtils.ToSubscript(i + 1)}";
                     }
@@ -119,12 +119,12 @@ namespace SLAE.Forms {
             }
 
             void DrawSchedule() {
-                double a1 = input.Coefs[0, 0];
-                double b1 = input.Coefs[0, 1];
-                double c1 = input.Consts[0, 0];
-                double a2 = input.Coefs[1, 0];
-                double b2 = input.Coefs[1, 1];
-                double c2 = input.Consts[1, 0];
+                double a1 = _input.Coefs[0, 0];
+                double b1 = _input.Coefs[0, 1];
+                double c1 = _input.Consts[0, 0];
+                double a2 = _input.Coefs[1, 0];
+                double b2 = _input.Coefs[1, 1];
+                double c2 = _input.Consts[1, 0];
                 double cbDivision1 = c1 / b1;
                 double cbDivision2 = c2 / b2;
 
@@ -136,9 +136,9 @@ namespace SLAE.Forms {
                     return !MathUtils.AreDoublesEqual(a2, 0.0) ? (c2 - (b2 * x)) / a2 : null;
                 }
 
-                if (input.Size == 2) {
+                if (_input.Size == 2) {
                     var plotModel = new PlotModel { Title = "Schedule" };
-                    double x2 = output.Roots[1, 0];
+                    double x2 = _output.Roots[1, 0];
                     double minRange = x2 - 500;
                     double maxRange = x2 + 500;
                     double step = 0.1;
@@ -198,7 +198,7 @@ namespace SLAE.Forms {
 
             if (Validate()) {
                 try {
-                    slaeModel.Solve();
+                    _slaeModel.Solve();
                 } catch (DivideByZeroException) {
                     ThrowError("Division by zero error! Chose lower accuracy to fix that");
                     Close();
@@ -216,9 +216,9 @@ namespace SLAE.Forms {
 
         private void ChangeNumericUpDownIterNumberValue(int value) {
             dataGridViewIter.Columns[0].HeaderText = $"Value (iteration {value})";
-            if (value >= 1 && value <= output.IterationsList.Count) {
-                for (int i = 0; i < input.Size; i++) {
-                    dataGridViewIter.Rows[i].Cells[0].Value = StringUtils.CutDigits(output.IterationsList[value - 1][i, 0], input.Accuracy);
+            if (value >= 1 && value <= _output.IterationsList.Count) {
+                for (int i = 0; i < _input.Size; i++) {
+                    dataGridViewIter.Rows[i].Cells[0].Value = StringUtils.CutDigits(_output.IterationsList[value - 1][i, 0], _input.Accuracy);
                 }
             }
         }
@@ -233,7 +233,7 @@ namespace SLAE.Forms {
             saveFileDialog.Title = "Save file";
             if (saveFileDialog.ShowDialog() == DialogResult.OK) {
                 string filePath = saveFileDialog.FileName;
-                FileService file = new FileService(slaeModel.Data);
+                FileService file = new FileService(_slaeModel.Data);
                 file.Save(filePath);
             }
         }
