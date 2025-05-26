@@ -6,7 +6,7 @@
         private void InitializeComponent() {
             Color BUTTON_COLLOR = Color.FromArgb(166, 143, 75);
             const decimal numericUpDownSizeMinimum = 2;
-            const decimal numericUpDownSizeMaximum = 50;
+            const decimal numericUpDownSizeMaximum = 500;
             const decimal numericUpDownSizeValue = 2;
             const decimal numericUpDownAccuracyMinimum = 1;
             const decimal numericUpDownAccuracyMaximum = 15;
