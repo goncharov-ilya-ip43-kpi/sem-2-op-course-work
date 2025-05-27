@@ -175,11 +175,11 @@ namespace SLAE.Services {
             if (!SteepestDescentCondition()) throw new ArgumentException("Matrix cannot be solved: it should be symmetric and positive definite");
             _output.StartTime();
 
-            Matrix r = _input.Consts - _input.Coefs * _output.Roots;
             int iteration = 0;
             double maxDelta;
             do {
                 _output.IncrementComparisons();
+                Matrix r = _input.Consts - _input.Coefs * _output.Roots;
                 Matrix Ar = _input.Coefs * r;
                 double alphaNumerator = (r.GetTransposed() * r)[0, 0];
                 double alphaDenominator = (r.GetTransposed() * Ar)[0, 0];
@@ -200,7 +200,7 @@ namespace SLAE.Services {
 
                 _output.IncrementComparisons();
                 _data.IncrementIterations();
-                r = _input.Consts - _input.Coefs * _output.Roots;
+                
             } while (maxDelta >= _input.Epsilon && ++iteration <= _input.MaxIterMeth);
 
             _output.IncrementComparisons();

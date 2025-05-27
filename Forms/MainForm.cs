@@ -61,6 +61,10 @@ namespace SLAE.Forms {
         }
 
         private void dataGridViewEqns_CellValidating(object sender, DataGridViewCellValidatingEventArgs e) {
+            if (e.RowIndex < 0 || e.RowIndex >= _slaeMatrixes.Size || e.ColumnIndex < 0 || e.ColumnIndex > _slaeMatrixes.Size) {
+                return;
+            }
+
             const double MINVALUE = 1e-15;
             const double MAXVALUE = 9999999;
             

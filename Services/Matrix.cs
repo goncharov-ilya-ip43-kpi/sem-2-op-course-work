@@ -199,12 +199,12 @@ namespace SLAE.Services {
         public double? this[int row, int column] {
             get {
                 if (row < 0 || row >= Rows) throw new ArgumentException(StringUtils.MatrixErrorMessages["ArgumentException_Row"], nameof(row));
-                if (column < 0 || column >= Columns) throw new ArgumentException(StringUtils.MatrixErrorMessages["ArgumentException_Column"], nameof(row));
+                if (column < 0 || column >= Columns) throw new ArgumentException(StringUtils.MatrixErrorMessages["ArgumentException_Column"], nameof(column));
                 return MatrixArray[row, column];
             }
             set {
                 if (row < 0 || row >= Rows) throw new ArgumentException(StringUtils.MatrixErrorMessages["ArgumentException_Row"], nameof(row));
-                if (column < 0 || column >= Columns) throw new ArgumentException(StringUtils.MatrixErrorMessages["ArgumentException_Column"], nameof(row));
+                if (column < 0 || column >= Columns) throw new ArgumentException(StringUtils.MatrixErrorMessages["ArgumentException_Column"], nameof(column));
                 MatrixArray[row, column] = value;
             }
         }

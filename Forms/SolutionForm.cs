@@ -125,16 +125,6 @@ namespace SLAE.Forms {
                 double a2 = _input.Coefs[1, 0];
                 double b2 = _input.Coefs[1, 1];
                 double c2 = _input.Consts[1, 0];
-                double cbDivision1 = c1 / b1;
-                double cbDivision2 = c2 / b2;
-
-                double? FunctionEq1(double x) {
-                    return !MathUtils.AreDoublesEqual(a1, 0.0) ? (c1 - (b1 * x)) / a1 : null;
-                }
-
-                double? FunctionEq2(double x) {
-                    return !MathUtils.AreDoublesEqual(a2, 0.0) ? (c2 - (b2 * x)) / a2 : null;
-                }
 
                 if (_input.Size == 2) {
                     var plotModel = new PlotModel { Title = "Schedule" };
@@ -164,23 +154,49 @@ namespace SLAE.Forms {
                     var line1 = new LineSeries { Color = OxyColors.Blue, Title = "Eq. #1" };
                     var line2 = new LineSeries { Color = OxyColors.Red, Title = "Eq. #2" };
 
-                    double x = minRange;
-                    do {
-                        double? y1 = FunctionEq1(x);
-                        double? y2 = FunctionEq2(x);
-
-                        if (y1 == null && y2 != null) {
-                            line1.Points.Add(new DataPoint(cbDivision1, (double) y2));
-                            line2.Points.Add(new DataPoint(x, (double) y2));
-                        } else if (y1 != null && y2 == null) {
-                            line1.Points.Add(new DataPoint(x, (double) y1));
-                            line2.Points.Add(new DataPoint(cbDivision2, (double) y1));
-                        } else if (y1 != null && y2 != null) {
-                            line1.Points.Add(new DataPoint(x, (double) y1));
-                            line2.Points.Add(new DataPoint(x, (double) y2));
+                    if (MathUtils.AreDoublesEqual(b1, 0.0) && !MathUtils.AreDoublesEqual(a1, 0.0)) {
+                        double xVal = c1 / a1;
+                        line1.Points.Add(new DataPoint(xVal, minRange));
+                        line1.Points.Add(new DataPoint(xVal, maxRange));
+                    }
+                    else if (MathUtils.AreDoublesEqual(a1, 0.0) && !MathUtils.AreDoublesEqual(b1, 0.0)) {
+                        double yVal = c1 / b1;
+                        double x = minRange;
+                        while (x <= maxRange) {
+                            line1.Points.Add(new DataPoint(x, yVal));
+                            x += step;
                         }
-                        x += step;
-                    } while (x <= maxRange);
+                    }
+                    else if (!MathUtils.AreDoublesEqual(a1, 0.0) && !MathUtils.AreDoublesEqual(b1, 0.0)) {
+                        double x = minRange;
+                        while (x <= maxRange) {
+                            double y = (c1 - a1 * x) / b1;
+                            line1.Points.Add(new DataPoint(x, y));
+                            x += step;
+                        }
+                    }
+
+                    if (MathUtils.AreDoublesEqual(b2, 0.0) && !MathUtils.AreDoublesEqual(a2, 0.0)) {
+                        double xVal = c2 / a2;
+                        line2.Points.Add(new DataPoint(xVal, minRange));
+                        line2.Points.Add(new DataPoint(xVal, maxRange));
+                    }
+                    else if (MathUtils.AreDoublesEqual(a2, 0.0) && !MathUtils.AreDoublesEqual(b2, 0.0)) {
+                        double yVal = c2 / b2;
+                        double x = minRange;
+                        while (x <= maxRange) {
+                            line2.Points.Add(new DataPoint(x, yVal));
+                            x += step;
+                        }
+                    }
+                    else if (!MathUtils.AreDoublesEqual(a2, 0.0) && !MathUtils.AreDoublesEqual(b2, 0.0)) {
+                        double x = minRange;
+                        while (x <= maxRange) {
+                            double y = (c2 - a2 * x) / b2;
+                            line2.Points.Add(new DataPoint(x, y));
+                            x += step;
+                        }
+                    }
 
                     plotModel.Series.Add(line1);
                     plotModel.Series.Add(line2);
